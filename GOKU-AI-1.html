@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#060010">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GOKU AI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>GOKU AI – Personal Assistant</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700;900&display=swap');
+
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    :root{
+      --or:#FF6B00;--gd:#FFD700;--re:#FF2020;
+      --bg:#060010;--bg2:#0b0b25;--bg3:#081a04;
+      --tx:#dde8ff;--mu:#667788;
+    }
+    html,body{height:100%;height:100dvh;overflow:hidden}
+    body{font-family:'Rajdhani','Segoe UI',sans-serif;color:var(--tx);
+      background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 50%,var(--bg3) 100%)}
+
+    /* ── SETUP ──────────────────────────────────────────────── */
+    #setup{
+      position:fixed;inset:0;z-index:100;
+      background:linear-gradient(170deg,#08001a,#0c0c28,#05100a);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:28px 20px;overflow-y:auto;
+    }
+    #setup.off{display:none}
+
+    .sa{
+      width:130px;height:130px;border-radius:50%;overflow:hidden;
+      box-shadow:0 0 50px rgba(255,107,0,.65),0 0 100px rgba(255,107,0,.2);
+      animation:glow 2.2s ease-in-out infinite;margin-bottom:22px;flex-shrink:0;
+    }
+    .st{
+      font-size:46px;font-weight:900;letter-spacing:9px;
+      background:linear-gradient(90deg,#FF6B00,#FFD700,#FF6B00);background-size:200%;
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      animation:shimmer 3s linear infinite;margin-bottom:4px;
+    }
+    .ss{font-size:13px;color:#556;letter-spacing:3px;font-weight:700;margin-bottom:30px}
+
+    .card{
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,107,0,.22);
+      border-radius:22px;padding:26px 22px;width:100%;max-width:380px;
+    }
+    .lbl{display:block;font-size:12px;font-weight:800;letter-spacing:2px;color:var(--gd);margin-bottom:10px}
+    .sinp{
+      width:100%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,107,0,.3);
+      border-radius:13px;padding:13px 16px;color:#fff;font-family:monospace;
+      font-size:14px;outline:none;letter-spacing:1px;
+    }
+    .sinp:focus{border-color:rgba(255,107,0,.6)}
+    .hint{font-size:12px;color:#445;line-height:1.65;margin:10px 0 20px}
+    .hint a{color:var(--or);text-decoration:none}
+    .go{
+      width:100%;padding:15px;background:linear-gradient(135deg,#FF6B00,#FFD700);
+      border:none;border-radius:15px;color:#fff;font-size:19px;font-weight:900;
+      font-family:'Rajdhani',sans-serif;letter-spacing:2px;cursor:pointer;
+      box-shadow:0 6px 28px rgba(255,107,0,.45);
+    }
+
+    /* ── STARS ──────────────────────────────────────────────── */
+    .star{position:fixed;border-radius:50%;background:#fff;pointer-events:none;z-index:0}
+
+    /* ── APP ────────────────────────────────────────────────── */
+    #app{display:none;flex-direction:column;height:100vh;height:100dvh;position:relative}
+    #app.on{display:flex}
+
+    /* header */
+    .hdr{
+      display:flex;align-items:center;gap:13px;padding:11px 15px;
+      background:rgba(0,0,0,.7);backdrop-filter:blur(22px);
+      border-bottom:1px solid rgba(255,107,0,.2);z-index:20;flex-shrink:0;
+    }
+    .hav{
+      width:48px;height:48px;border-radius:50%;overflow:hidden;flex-shrink:0;
+      box-shadow:0 0 18px rgba(255,107,0,.45);
+    }
+    .hav.p{animation:glow 1.3s ease-in-out infinite}
+    .hn{
+      font-size:25px;font-weight:900;letter-spacing:4px;line-height:1.1;
+      background:linear-gradient(90deg,#FF6B00,#FFD700);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    }
+    .hs{font-size:11px;color:#667;font-weight:600;margin-top:2px;letter-spacing:.4px}
+    .hbts{margin-left:auto;display:flex;gap:8px}
+    .hb{
+      background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+      border-radius:10px;color:#aaa;cursor:pointer;padding:7px 10px;font-size:15px;line-height:1;
+    }
+
+    /* power level bar */
+    .plbar{
+      height:3px;background:rgba(255,255,255,.05);flex-shrink:0;z-index:19;
+      position:relative;overflow:hidden;
+    }
+    .plbar::after{
+      content:'';position:absolute;top:0;left:-200%;width:200%;height:100%;
+      background:linear-gradient(90deg,transparent,#FF6B00,#FFD700,transparent);
+      animation:sweep 2.5s linear infinite;
+    }
+    @keyframes sweep{from{left:-200%}to{left:100%}}
+
+    /* memory panel */
+    #mp{
+      display:none;background:rgba(255,107,0,.04);border:1px solid rgba(255,107,0,.16);
+      margin:0 12px;border-radius:15px;padding:13px 16px;z-index:10;flex-shrink:0;
+      max-height:150px;overflow-y:auto;
+    }
+    #mp.on{display:block}
+    .mt{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--gd);margin-bottom:8px}
+    .mi{font-size:13px;color:#aab;font-weight:600;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+    .me{font-size:13px;color:#445;font-style:italic}
+
+    /* chat */
+    #chat{
+      flex:1;overflow-y:auto;padding:14px 12px;display:flex;
+      flex-direction:column;gap:12px;z-index:5;-webkit-overflow-scrolling:touch;
+    }
+    .mr{display:flex;align-items:flex-end;gap:8px;animation:slid .25s ease}
+    .mr.u{justify-content:flex-end}
+    .mav{width:28px;height:28px;border-radius:50%;overflow:hidden;flex-shrink:0}
+    .bb{
+      max-width:78%;padding:11px 15px;border-radius:18px;font-size:15px;
+      font-weight:600;line-height:1.55;word-break:break-word;
+    }
+    .bb.u{
+      background:linear-gradient(135deg,#d85500,#FF6B00);color:#fff;
+      border-bottom-right-radius:4px;box-shadow:0 4px 16px rgba(255,107,0,.3);
+    }
+    .bb.a{
+      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+      color:#dde8ff;border-bottom-left-radius:4px;
+    }
+    .dots{display:flex;gap:5px;padding:14px 18px}
+    .dt{width:8px;height:8px;border-radius:50%;background:var(--gd);animation:bnc 1.2s ease-in-out infinite}
+    .dt:nth-child(2){animation-delay:.25s}.dt:nth-child(3){animation-delay:.5s}
+
+    /* input bar */
+    .ibar{
+      display:flex;align-items:center;gap:10px;padding:12px 14px;
+      padding-bottom:max(14px,env(safe-area-inset-bottom));
+      background:rgba(0,0,0,.65);backdrop-filter:blur(20px);
+      border-top:1px solid rgba(255,107,0,.15);z-index:20;flex-shrink:0;
+    }
+    #ti{
+      flex:1;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,107,0,.25);
+      border-radius:27px;padding:12px 18px;color:#fff;font-size:15px;
+      font-family:'Rajdhani',sans-serif;font-weight:600;outline:none;
+    }
+    #ti::placeholder{color:rgba(255,255,255,.27)}
+    #ti:focus{border-color:rgba(255,107,0,.55)}
+    .ab{
+      width:47px;height:47px;border-radius:50%;border:none;cursor:pointer;
+      font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    #mb{background:rgba(255,255,255,.09);border:1.5px solid rgba(255,255,255,.16);color:#fff}
+    #mb.on{background:rgba(255,30,30,.28);border-color:rgba(255,70,70,.6);animation:glow 1s ease-in-out infinite}
+    #sb{background:linear-gradient(135deg,#FF6B00,#FFD700);color:#fff;box-shadow:0 4px 20px rgba(255,107,0,.42)}
+    #sb:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+
+    /* ── KEYFRAMES ──────────────────────────────────────────── */
+    @keyframes glow{
+      0%,100%{box-shadow:0 0 20px rgba(255,107,0,.5),0 0 40px rgba(255,107,0,.2)}
+      50%    {box-shadow:0 0 45px rgba(255,215,0,.75),0 0 90px rgba(255,107,0,.35)}
+    }
+    @keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+    @keyframes bnc{0%,100%{transform:translateY(0);opacity:.3}50%{transform:translateY(-7px);opacity:1}}
+    @keyframes slid{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes twinkle{from{opacity:.1}to{opacity:.65}}
+    ::-webkit-scrollbar{width:0}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ GOKU SVG AVATAR (Original Design) ═══════════════ -->
+<svg id="GSVG" style="display:none" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bgG" cx="50%" cy="35%">
+      <stop offset="0%" stop-color="#FF8C00"/>
+      <stop offset="100%" stop-color="#7A3000"/>
+    </radialGradient>
+    <radialGradient id="skinG" cx="45%" cy="30%">
+      <stop offset="0%" stop-color="#FFD4A0"/>
+      <stop offset="100%" stop-color="#F5A06A"/>
+    </radialGradient>
+    <radialGradient id="hairG" cx="50%" cy="0%">
+      <stop offset="0%" stop-color="#2a2a2a"/>
+      <stop offset="100%" stop-color="#000"/>
+    </radialGradient>
+    <filter id="glow2">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background + aura ring -->
+  <circle cx="100" cy="100" r="100" fill="url(#bgG)"/>
+  <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,215,0,.28)" stroke-width="3"/>
+  <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,107,0,.12)" stroke-width="6"/>
+
+  <!-- Gi / body -->
+  <path d="M 15 188 Q 50 160 100 154 Q 150 160 185 188 L 200 200 L 0 200 Z" fill="#B84800"/>
+  <path d="M 35 188 Q 68 164 100 158 Q 132 164 165 188" fill="#FF6B00" opacity=".75"/>
+  <!-- Collar lines -->
+  <path d="M 74 158 Q 100 153 126 158" stroke="white" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".5"/>
+  <path d="M 88 158 L 100 176 L 112 158" stroke="white" stroke-width="2" fill="none" opacity=".35"/>
+
+  <!-- Neck -->
+  <rect x="86" y="143" width="28" height="17" rx="7" fill="url(#skinG)"/>
+
+  <!-- Face / head oval -->
+  <ellipse cx="100" cy="107" rx="44" ry="47" fill="url(#skinG)"/>
+
+  <!-- ─── HAIR (black spiky) ─── -->
+  <!-- Hair base covering top of head -->
+  <path d="M 57 107 Q 62 68 100 64 Q 138 68 143 107 Q 137 80 100 76 Q 63 80 57 107 Z" fill="url(#hairG)"/>
+
+  <!-- Center top spike -->
+  <path d="M 88 78 Q 100 12 112 78 Q 106 62 100 58 Q 94 62 88 78 Z" fill="url(#hairG)"/>
+
+  <!-- Left spike 1 -->
+  <path d="M 63 94 Q 40 40 74 78 Q 68 74 63 94 Z" fill="url(#hairG)"/>
+  <!-- Left spike 2 -->
+  <path d="M 57 115 Q 26 60 60 104 Q 57 108 57 115 Z" fill="url(#hairG)"/>
+  <!-- Left spike 3 small -->
+  <path d="M 55 130 Q 30 94 58 122 Z" fill="url(#hairG)"/>
+
+  <!-- Right spike 1 -->
+  <path d="M 137 94 Q 160 40 126 78 Q 132 74 137 94 Z" fill="url(#hairG)"/>
+  <!-- Right spike 2 -->
+  <path d="M 143 115 Q 174 60 140 104 Q 143 108 143 115 Z" fill="url(#hairG)"/>
+  <!-- Right spike 3 small -->
+  <path d="M 145 130 Q 170 94 142 122 Z" fill="url(#hairG)"/>
+
+  <!-- Sideburns -->
+  <path d="M 56 112 Q 53 132 60 142 Q 57 130 60 120 Z" fill="url(#hairG)"/>
+  <path d="M 144 112 Q 147 132 140 142 Q 143 130 140 120 Z" fill="url(#hairG)"/>
+
+  <!-- ─── FACE FEATURES ─── -->
+  <!-- Stern brows -->
+  <path d="M 70 99 Q 80 91 91 97" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 109 97 Q 120 91 130 99" stroke="#111" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+  <!-- Eyes whites -->
+  <ellipse cx="82" cy="110" rx="11" ry="10" fill="white"/>
+  <ellipse cx="118" cy="110" rx="11" ry="10" fill="white"/>
+  <!-- Iris -->
+  <circle cx="84" cy="111" r="7" fill="#0a0a1a"/>
+  <circle cx="116" cy="111" r="7" fill="#0a0a1a"/>
+  <!-- Eye shine -->
+  <circle cx="81" cy="108" r="2.5" fill="white"/>
+  <circle cx="113" cy="108" r="2.5" fill="white"/>
+  <!-- Eyelid crease -->
+  <path d="M 71 110 Q 82 103 93 110" stroke="#c0906a" stroke-width="1.2" fill="none"/>
+  <path d="M 107 110 Q 118 103 129 110" stroke="#c0906a" stroke-width="1.2" fill="none"/>
+
+  <!-- Nose -->
+  <path d="M 97 127 Q 100 132 103 127" stroke="#c07050" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+  <!-- Confident smile + teeth -->
+  <path d="M 83 139 Q 100 152 117 139" stroke="#a86040" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M 86 140 Q 100 149 114 140 Q 100 146 86 140 Z" fill="rgba(255,255,255,.6)"/>
+
+  <!-- Cheek marks (signature look) -->
+  <path d="M 65 122 L 76 125" stroke="#e88060" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 135 122 L 124 125" stroke="#e88060" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Subtle chin shading -->
+  <ellipse cx="100" cy="151" rx="22" ry="6" fill="rgba(160,80,30,.22)"/>
+
+  <!-- Ki energy dots around face -->
+  <circle cx="52" cy="90" r="2" fill="rgba(255,215,0,.5)" filter="url(#glow2)"/>
+  <circle cx="148" cy="90" r="2" fill="rgba(255,215,0,.5)" filter="url(#glow2)"/>
+  <circle cx="100" cy="48" r="2.5" fill="rgba(255,215,0,.6)" filter="url(#glow2)"/>
+</svg>
+
+<!-- ═══════════════ SETUP SCREEN ═══════════════ -->
+<div id="setup">
+  <div class="sa" id="sav"></div>
+  <div class="st">GOKU</div>
+  <div class="ss">PERSONAL AI ASSISTANT</div>
+
+  <div class="card">
+    <label class="lbl">🔑 ENTER YOUR ANTHROPIC API KEY</label>
+    <input type="password" class="sinp" id="akey" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+    <div class="hint">
+      Get your free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+      Your key stays on your device only — never shared anywhere.
+    </div>
+    <button class="go" id="gobtn">⚡ POWER UP GOKU</button>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN APP ═══════════════ -->
+<div id="app">
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hav" id="hav"></div>
+    <div style="flex:1">
+      <div class="hn">GOKU</div>
+      <div class="hs" id="hst">✨ Ready to power up</div>
+    </div>
+    <div class="hbts">
+      <button class="hb" id="stopbtn" style="display:none" title="Stop speaking">🔇</button>
+      <button class="hb" title="Memory" onclick="toggleMem()">🧠</button>
+      <button class="hb" title="Reset" onclick="doReset()">🔄</button>
+    </div>
+  </div>
+
+  <!-- Ki power bar -->
+  <div class="plbar"></div>
+
+  <!-- Memory Panel -->
+  <div id="mp">
+    <div class="mt">⚡ GOKU'S MEMORY</div>
+    <div id="ml"><div class="me">Tell me about yourself — I'll remember everything!</div></div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat"></div>
+
+  <!-- Input -->
+  <div class="ibar">
+    <input type="text" id="ti" placeholder="Ask GOKU anything...">
+    <button class="ab" id="mb" title="Voice input" onclick="toggleVoice()">🎤</button>
+    <button class="ab" id="sb" title="Send" onclick="sendMsg()" disabled>⚡</button>
+  </div>
+</div>
+
+<script>
+// ── HELPERS ────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const SVGSRC = () => $('GSVG').innerHTML;
+const avatarHTML = () => `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">${SVGSRC()}</svg>`;
+
+// ── STATE ──────────────────────────────────────────────────
+let apiKey = '', messages = [], memories = [];
+let busy = false, mic = false, talking = false;
+let recog = null;
+const synth = window.speechSynthesis;
+
+const HELLO = "Hey! GOKU here — your personal AI assistant, powered up and ready! I remember things you tell me, answer any question, and talk with you anytime. What do you need? Let's go! 🔥";
+
+// ── SYSTEM PROMPT ──────────────────────────────────────────
+const buildSys = () =>
+  `You are GOKU — a powerful, loyal, energetic personal AI assistant. Named after the legendary Super Saiyan warrior, you're always ready to help your user with anything they need.
+
+Personality:
+• Warm, enthusiastic, deeply loyal — your user's goals are your mission
+• Smart and direct — give clear, useful, concise answers
+• Encouraging — you believe in your user's potential completely
+• Occasionally use natural energy phrases: "Let's go!", "I've got this!", "Alright!", "Power level rising!", "No problem!"
+
+You help with absolutely anything: questions, advice, planning, creative tasks, emotional support, problem solving, conversations.
+
+${memories.length ? 'What you remember about your user:\n' + memories.map(m => '• ' + m).join('\n') + '\n' : ''}
+Note: You cannot directly open phone apps — that requires native app integration. If asked, explain how Tasker (Android) or Shortcuts (iOS) can automate that.
+
+Keep responses conversational and concise — you're speaking, not writing an essay.`;
+
+// ── INIT ───────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Inject avatars
+  $('sav').innerHTML = avatarHTML();
+  $('hav').innerHTML = avatarHTML();
+
+  // Stars
+  makeStars();
+
+  // Load saved key
+  const sk = localStorage.getItem('gk');
+  if (sk) { apiKey = sk; launchApp(); }
+
+  // Setup button
+  $('gobtn').onclick = () => {
+    const v = $('akey').value.trim();
+    if (!v.startsWith('sk-ant')) {
+      alert('Please enter a valid Anthropic API key (starts with sk-ant-)');
+      return;
+    }
+    apiKey = v;
+    localStorage.setItem('gk', v);
+    launchApp();
+  };
+  $('akey').onkeydown = e => { if (e.key === 'Enter') $('gobtn').click(); };
+
+  // Input events
+  $('ti').oninput = () => {
+    $('sb').disabled = !$('ti').value.trim() || busy;
+  };
+  $('ti').onkeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+  };
+
+  // Stop btn
+  $('stopbtn').onclick = () => synth?.cancel();
+
+  // Speech recognition
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    recog = new SR();
+    recog.continuous = false;
+    recog.interimResults = false;
+    recog.lang = 'en-US';
+    recog.onresult = e => {
+      const t = e.results[0][0].transcript;
+      setMic(false);
+      sendMsg(t);
+    };
+    recog.onerror = recog.onend = () => setMic(false);
+  }
+});
+
+function launchApp() {
+  try {
+    const m = localStorage.getItem('gm'); if (m) { memories = JSON.parse(m); }
+    const h = localStorage.getItem('gh'); if (h) { messages = JSON.parse(h); }
+  } catch(e) {}
+
+  $('setup').classList.add('off');
+  $('app').classList.add('on');
+  $('chat').innerHTML = '';
+
+  if (!messages.length) {
+    appendMsg('assistant', HELLO, false);
+  } else {
+    messages.forEach(m => appendMsg(m.role, m.content, false));
+  }
+  renderMem();
+  scrollDown();
+}
+
+// ── STARS ──────────────────────────────────────────────────
+function makeStars() {
+  const f = document.createDocumentFragment();
+  for (let i = 0; i < 65; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random() * 2.5 + .5;
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;animation:twinkle ${2+Math.random()*3}s ease-in-out infinite alternate;animation-delay:${Math.random()*4}s`;
+    f.appendChild(s);
+  }
+  $('app').appendChild(f);
+}
+
+// ── UI ─────────────────────────────────────────────────────
+function setStat(t) { $('hst').textContent = t; }
+
+function setBusy(v) {
+  busy = v;
+  $('hav').className = v || talking ? 'hav p' : 'hav';
+  if (v) { setStat('⚡ Powering up...'); showDots(); }
+  else { hideDots(); if (!mic && !talking) setStat('✨ Ready to help'); }
+  $('sb').disabled = v || !$('ti').value.trim();
+}
+
+function setMic(v) {
+  mic = v;
+  $('mb').className = v ? 'ab on' : 'ab';
+  setStat(v ? '🎤 Listening... speak now' : (busy ? '⚡ Powering up...' : '✨ Ready to help'));
+}
+
+function showDots() {
+  const c = $('chat');
+  const row = document.createElement('div');
+  row.className = 'mr'; row.id = 'trow';
+  row.innerHTML = `<div class="mav">${avatarHTML()}</div><div class="bb a dots"><div class="dt"></div><div class="dt"></div><div class="dt"></div></div>`;
+  c.appendChild(row);
+  scrollDown();
+}
+function hideDots() { const r = $('trow'); if (r) r.remove(); }
+
+function appendMsg(role, text, anim = true) {
+  const c = $('chat');
+  const row = document.createElement('div');
+  row.className = 'mr' + (role === 'user' ? ' u' : '');
+  if (!anim) row.style.animation = 'none';
+  const safe = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  row.innerHTML = role === 'assistant'
+    ? `<div class="mav">${avatarHTML()}</div><div class="bb a">${safe}</div>`
+    : `<div class="bb u">${safe}</div>`;
+  c.appendChild(row);
+  if (anim) scrollDown();
+}
+
+function scrollDown() {
+  const c = $('chat');
+  setTimeout(() => c.scrollTop = c.scrollHeight, 60);
+}
+
+function renderMem() {
+  $('ml').innerHTML = !memories.length
+    ? '<div class="me">Tell me about yourself — I\'ll remember everything!</div>'
+    : memories.map(m => `<div class="mi">▸ ${m.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+}
+
+// ── TTS ────────────────────────────────────────────────────
+function speak(text) {
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.05; u.pitch = 1.1; u.volume = 1;
+  u.onstart = () => {
+    talking = true;
+    $('hav').classList.add('p');
+    $('stopbtn').style.display = 'block';
+    setStat('🔊 Speaking...');
+  };
+  const done = () => {
+    talking = false;
+    $('hav').className = 'hav';
+    $('stopbtn').style.display = 'none';
+    if (!busy && !mic) setStat('✨ Ready to help');
+  };
+  u.onend = u.onerror = done;
+  synth.speak(u);
+}
+
+// ── VOICE ──────────────────────────────────────────────────
+function toggleVoice() {
+  if (!recog) { alert('Voice not supported. Use Chrome browser for voice input!'); return; }
+  if (mic) { try { recog.stop(); } catch(e) {} setMic(false); }
+  else { try { recog.start(); setMic(true); } catch(e) { setMic(false); } }
+}
+
+// ── SEND ───────────────────────────────────────────────────
+async function sendMsg(override) {
+  const inp = $('ti');
+  const text = (override !== undefined ? override : inp.value).trim();
+  if (!text || busy) return;
+  inp.value = '';
+  $('sb').disabled = true;
+
+  messages.push({ role: 'user', content: text });
+  appendMsg('user', text);
+  setBusy(true);
+
+  try {
+    const body = {
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: buildSys(),
+      messages: messages.slice(-24).map(m => ({ role: m.role, content: m.content }))
+    };
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-client-side-keys-allowed': 'true'
+      },
+      body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message || 'API error');
+    const reply = data.content?.[0]?.text || 'Something went wrong. Try again!';
+
+    messages.push({ role: 'assistant', content: reply });
+    setBusy(false);
+    appendMsg('assistant', reply);
+    scrollDown();
+
+    try { localStorage.setItem('gh', JSON.stringify(messages.slice(-40))); } catch(e) {}
+    speak(reply);
+
+    // Memory extraction
+    if (/\b(my name|i am|i'm|i like|i love|i hate|i work|i live|remember|i study|i have|i'm from|i go to)\b/i.test(text)) {
+      extractMem(text);
+    }
+  } catch(err) {
+    setBusy(false);
+    const msg = 'Power surge! ' + (err.message?.includes('Invalid') ? 'Check your API key and try again.' : (err.message || 'Something went wrong. Try again!'));
+    messages.push({ role: 'assistant', content: msg });
+    appendMsg('assistant', msg);
+    speak(msg);
+  }
+}
+
+// ── MEMORY ─────────────────────────────────────────────────
+async function extractMem(text) {
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-client-side-keys-allowed': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 80,
+        messages: [{ role: 'user', content: `Extract one key personal fact from: "${text}"\nReply ONLY with a short phrase like "User's name is Raj" or "User loves cricket". If no personal fact exists, reply: NONE` }]
+      })
+    });
+    const d = await res.json();
+    const fact = d.content?.[0]?.text?.trim();
+    if (fact && fact !== 'NONE' && fact.length < 130) {
+      memories = [...memories.slice(-24), fact];
+      try { localStorage.setItem('gm', JSON.stringify(memories)); } catch(e) {}
+      renderMem();
+    }
+  } catch(e) {}
+}
+
+// ── CONTROLS ───────────────────────────────────────────────
+function toggleMem() { $('mp').classList.toggle('on'); }
+
+function doReset() {
+  if (!confirm('Reset GOKU? This clears all memories and chat history.')) return;
+  messages = []; memories = [];
+  localStorage.removeItem('gh'); localStorage.removeItem('gm');
+  $('chat').innerHTML = '';
+  appendMsg('assistant', HELLO, false);
+  renderMem();
+  synth?.cancel();
+}
+</script>
+</body>
+</html>
